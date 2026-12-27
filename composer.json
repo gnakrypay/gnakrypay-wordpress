@@ -1,0 +1,13 @@
+{
+    "name": "gnakry/gnakrypay-wordpress",
+    "description": "Plugin WooCommerce pour GnakryPay",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": { "php": ">=7.4", "gnakry/gnakrypay-php": "*" },
+    "require-dev": { "phpunit/phpunit": "^9.6" },
+    "repositories": [ { "type": "path", "url": "../gnakrypay-php", "options": { "symlink": false } } ],
+    "autoload-dev": { "psr-4": { "GnakryPay_WP\\Tests\\": "tests/" } },
+    "scripts": { "test": "phpunit" },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

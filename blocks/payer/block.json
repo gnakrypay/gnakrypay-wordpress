@@ -1,0 +1,11 @@
+{
+  "apiVersion": 3,
+  "name": "gnakrypay/payer",
+  "title": "Bouton GnakryPay",
+  "category": "widgets",
+  "icon": "money-alt",
+  "description": "Bouton de paiement GnakryPay (montant fixe).",
+  "attributes": { "amount": { "type": "string", "default": "10000" }, "label": { "type": "string", "default": "Payer" } },
+  "editorScript": "file:./editor.js",
+  "supports": { "html": false }
+}
