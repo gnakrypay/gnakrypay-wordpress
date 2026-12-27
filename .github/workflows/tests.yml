@@ -1,0 +1,18 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['7.4', '8.1', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+      - name: SDK (dépôt voisin)
+        run: git clone --depth 1 https://github.com/gnakrypay/gnakrypay-php.git ../gnakrypay-php
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer test
