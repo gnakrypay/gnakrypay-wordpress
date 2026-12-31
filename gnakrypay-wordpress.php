@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       GnakryPay for WordPress
  * Plugin URI:        https://gnakrypay.com
- * Description:       Boutons de paiement et dons GnakryPay (shortcodes, bloc), suivi des paiements et export CSV.
- * Version:           0.1.0
+ * Description:       Boutons de paiement, dons, adhésions et Easy Digital Downloads avec GnakryPay.
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            GnakryPay
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GNAKRYPAY_WP_VERSION', '0.1.0' );
+define( 'GNAKRYPAY_WP_VERSION', '0.2.0' );
 define( 'GNAKRYPAY_WP_DIR', plugin_dir_path( __FILE__ ) );
 
 if ( ! file_exists( GNAKRYPAY_WP_DIR . 'vendor/autoload.php' ) ) {
@@ -27,6 +27,9 @@ if ( ! file_exists( GNAKRYPAY_WP_DIR . 'vendor/autoload.php' ) ) {
 require_once GNAKRYPAY_WP_DIR . 'vendor/autoload.php';
 require_once GNAKRYPAY_WP_DIR . 'includes/class-core.php';
 require_once GNAKRYPAY_WP_DIR . 'includes/class-wp.php';
+require_once GNAKRYPAY_WP_DIR . 'includes/class-edd.php';
 
 register_activation_hook( __FILE__, array( 'GnakryPay_WP\Wpdb_Store', 'install' ) );
+register_deactivation_hook( __FILE__, array( 'GnakryPay_WP\\Plugin', 'deactivate' ) );
 add_action( 'plugins_loaded', array( 'GnakryPay_WP\Plugin', 'init' ) );
+add_action( 'plugins_loaded', array( 'GnakryPay_WP\Edd', 'init' ), 20 );

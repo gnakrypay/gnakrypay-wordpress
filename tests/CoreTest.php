@@ -12,6 +12,8 @@ final class MemStore implements Store {
 	public function find_by_reference( string $reference ): ?array { foreach ( $this->rows as $r ) { if ( $r['reference'] === $reference ) { return $r; } } return null; }
 	public function update( int $id, array $fields ): void { $this->rows[ $id ] = array_merge( $this->rows[ $id ], $fields ); }
 	public function all( int $limit, int $offset ): array { return array_slice( array_values( $this->rows ), $offset, $limit ); }
+	public function pending( string $since, int $limit ): array { return array(); }
+	public function due_reminders( string $before, int $limit ): array { return array(); }
 }
 
 final class CoreTest extends TestCase {
@@ -74,5 +76,43 @@ final class CoreTest extends TestCase {
 		$csv = Core::csv( array( array( 'id' => 1, 'reference' => 'X', 'payer_email' => '@evil' ) ) );
 		$this->assertStringStartsWith( "\xEF\xBB\xBFid;reference", $csv );
 		$this->assertStringContainsString( '"\'@evil"', $csv );
+	}
+
+	public function test_months_and_expiry(): void {
+		$this->assertSame( 12, Core::parse_months( '' ) );
+		$this->assertSame( 12, Core::parse_months( '0' ) );
+		$this->assertSame( 12, Core::parse_months( '99' ) );
+		$this->assertSame( 6, Core::parse_months( '6' ) );
+		$this->assertSame( '2027-12-31 10:00:00', Core::expiry( '2026-12-31 10:00:00', 12 ) );
+		$this->assertSame( '2027-03-03 00:00:00', Core::expiry( '2026-12-31 00:00:00', 2 ) );
+	}
+
+	public function test_clean_email(): void {
+		$this->assertSame( 'a@b.co', Core::clean_email( ' a@b.co ' ) );
+		$this->assertSame( '', Core::clean_email( 'pas un mail' ) );
+		$this->assertSame( '', Core::clean_email( str_repeat( 'a', 200 ) . '@b.co' ) );
+	}
+
+	public function test_membership_gets_expiry_when_paid(): void {
+		$s = new MemStore();
+		$s->insert( array( 'reference' => 'BTN-abc', 'kind' => 'adhesion', 'months' => 6, 'amount' => 10000, 'currency' => 'GNF', 'status' => 'pending' ) );
+		$this->assertSame( 'paid', Core::apply( $s, $this->pay( 'SUCCESS' ) ) );
+		$this->assertNotEmpty( $s->rows[1]['expires_at'] );
+		$this->assertSame( Core::expiry( $s->rows[1]['paid_at'], 6 ), $s->rows[1]['expires_at'] );
+	}
+
+	public function test_simple_payment_has_no_expiry(): void {
+		$s = $this->store();
+		Core::apply( $s, $this->pay( 'SUCCESS' ) );
+		$this->assertArrayNotHasKey( 'expires_at', $s->rows[1] );
+	}
+
+	public function test_decide_for_third_party_orders(): void {
+		$this->assertSame( 'complete', Core::decide( 'SUCCESS', 5000, 'GNF', 5000, 'GNF' ) );
+		$this->assertSame( 'mismatch', Core::decide( 'SUCCESS', 4000, 'GNF', 5000, 'GNF' ) );
+		$this->assertSame( 'mismatch', Core::decide( 'SUCCESS', 5000, 'USD', 5000, 'GNF' ) );
+		$this->assertSame( 'failed', Core::decide( 'FAILED', 5000, 'GNF', 5000, 'GNF' ) );
+		$this->assertSame( 'failed', Core::decide( 'EXPIRED', 5000, 'GNF', 5000, 'GNF' ) );
+		$this->assertSame( 'ignore', Core::decide( 'PENDING', 5000, 'GNF', 5000, 'GNF' ) );
 	}
 }
